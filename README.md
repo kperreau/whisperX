@@ -117,6 +117,8 @@ uv run --locked --extra dev pytest tests/ -q
 
 `make install` and `make test` run the same commands. Profiling tools are
 optional: install them with `uv sync --locked --extra dev --extra profile`.
+On Apple Silicon, `make run` uses four CPU threads by default. Set `THREADS`
+when invoking `make run` to choose another count.
 The lockfile records the tested dependencies, including CTranslate2 4.9.1,
 Transformers 5.25.0, Hugging Face Hub 2.5.0, and Pyannote Audio 4.1.1.
 

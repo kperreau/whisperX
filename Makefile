@@ -10,6 +10,12 @@ VENV        ?= .venv
 UV          ?= uv
 WHISPERX    := $(VENV)/bin/whisperx
 
+ifeq ($(shell uname -sm),Darwin arm64)
+THREADS     ?= 4
+else
+THREADS     ?= 0
+endif
+
 .DEFAULT_GOAL := help
 
 .PHONY: help install test run whisper clean
@@ -30,10 +36,10 @@ install: ## Install locked dependencies using uv and .python-version
 test: ## Run tests with the locked development dependencies
 	UV_PROJECT_ENVIRONMENT="$(VENV)" $(UV) run --locked --extra dev pytest tests/ -q
 
-run: ## Transcribe AUDIO=path [-- EXTRA='optional whisperx flags']
-	@test -n "$(AUDIO)" || (echo "Usage: make run AUDIO=path/to/audio.wav [EXTRA='--language fr']"; exit 1)
+run: ## Transcribe AUDIO=path [THREADS=n] [EXTRA='optional whisperx flags']
+	@test -n "$(AUDIO)" || (echo "Usage: make run AUDIO=path/to/audio.wav [THREADS=n] [EXTRA='--language fr']"; exit 1)
 	@test -x $(WHISPERX) || (echo "Run \`make install\` first."; exit 1)
-	$(WHISPERX) "$(AUDIO)" --compute_type int8 --device cpu $(EXTRA)
+	$(WHISPERX) "$(AUDIO)" --compute_type int8 --device cpu --threads "$(THREADS)" $(EXTRA)
 
 whisper: ## Full CLI passthrough: make whisper ARGS="file.wav ..."
 	@test -n "$(ARGS)" || (echo "Usage: make whisper ARGS=\"path/to/audio.wav [flags...]\""; exit 1)
