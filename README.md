@@ -121,18 +121,18 @@ On Apple Silicon, `make run` uses four CPU threads by default. Set `THREADS`
 when invoking `make run` to choose another count.
 The lockfile records the tested dependencies, including Transformers 5.25.0,
 Hugging Face Hub 2.5.0, and Pyannote Audio 4.1.1. It selects CTranslate2 4.9.1
-on macOS and keeps 4.8.3 on Linux for CPU transcription fidelity.
+on macOS and keeps 4.8.3 on Linux for CPU transcription fidelity. The published
+wheels accept any CTranslate2 4.x release.
 
 #### Python 3.15 CPU installation
 
 On macOS, `uv sync --locked` installs the Python 3.15 CTranslate2 wheel from
-PyPI. On Linux, CTranslate2 comes from the fork's native dependency release.
-ONNX Runtime and TorchAudio also come from the fork's
+PyPI. On Linux, the lockfile takes CTranslate2 4.8.3 from the fork's native
+dependency release. ONNX Runtime also comes from the fork's
 [native dependency release](https://github.com/kperreau/whisperX/releases/tag/python315-native-20261022),
 which includes SHA-256 hashes, pinned source revisions, and build reports.
-PyTorch 2.14.1, TorchVision 0.29.1, and TorchCodec 0.17.0 come from the
-[official PyTorch CPU index](https://download.pytorch.org/whl/cpu/).
-The fork's TorchAudio wheel was built against PyTorch 2.14.
+PyTorch 2.15.0, TorchVision 0.29.2, TorchAudio 2.11.1, and TorchCodec 0.17.0
+come from the [official PyTorch CPU index](https://download.pytorch.org/whl/cpu/).
 The WhisperX Rust extension uses PyO3 0.30 and rust-numpy 0.30.
 
 For pip installations, supply both wheel locations when installing this fork:
@@ -157,8 +157,7 @@ uv run --locked --extra dev python tools/check_inference.py --output tmp/inferen
 
 Python 3.15 support in this fork covers standard CPython with the GIL and CPU
 inference on the two platforms above. Windows, Linux arm64, free-threaded
-Python, and CUDA inference have not been validated on 3.15. PyTorch 2.14 does
-not support `torch.compile` on 3.15; WhisperX does not use it.
+Python, and CUDA inference have not been validated on 3.15.
 
 > **Note**: The development version may contain experimental features and bugs. Use the stable PyPI release for production environments.
 
