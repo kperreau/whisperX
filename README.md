@@ -71,10 +71,10 @@ To use WhisperX with GPU acceleration, install the CUDA toolkit 12.8 before Whis
 
 ### 1. Simple Installation (Recommended)
 
-The easiest way to install WhisperX is through PyPi:
+The upstream WhisperX release is available on PyPI:
 
 ```bash
-pip install whisperx
+python -m pip install whisperx
 ```
 
 Or if using [uvx](https://docs.astral.sh/uv/guides/tools/#running-tools):
@@ -102,39 +102,42 @@ wheel sources from this fork's configuration.
 
 If you want to modify the code or contribute to the project:
 
-Use Python 3.15.1 (pinned in `.python-version`) and uv 0.13.5 or newer.
+Use Python 3.15.2 (pinned in `.python-version`) and uv 0.13.12.
 Python 3.12–3.14 remain supported. Python 3.15 CPU inference is supported on
-Linux x86_64 (glibc 2.28+) and macOS arm64 (macOS 14+). Use this fork for its
-Python 3.15 wheels and dependency configuration:
+Linux x86_64 (glibc 2.28+) and macOS arm64 (macOS 14+). Install Rust to build
+the WhisperX extension and FFmpeg to read audio files.
 
 ```bash
 git clone https://github.com/kperreau/whisperX.git
 cd whisperX
+uv python install
 uv sync --locked --extra dev
 uv run --locked --extra dev pytest tests/ -q
 ```
 
 `make install` and `make test` run the same commands. Profiling tools are
 optional: install them with `uv sync --locked --extra dev --extra profile`.
-The lockfile records the tested dependencies, including Transformers 5.20.2
-and Hugging Face Hub 2.2.0. These versions support the batching pipeline,
-bundled VAD, and quantized alignment while retaining the Rust extension.
+The lockfile records the tested dependencies, including CTranslate2 4.9.1,
+Transformers 5.25.0, Hugging Face Hub 2.5.0, and Pyannote Audio 4.1.1.
 
 #### Python 3.15 CPU installation
 
-`uv sync --locked` installs the tested Python 3.15 CPU environment without
-compiling CTranslate2, ONNX Runtime, or TorchAudio. Their wheels are published
-in this fork's [native dependency release](https://github.com/kperreau/whisperX/releases/tag/python315-native-20261022),
-with SHA-256 hashes, pinned upstream source revisions, and build reports.
+`uv sync --locked` installs the Python 3.15 CTranslate2 wheel from PyPI.
+ONNX Runtime and TorchAudio come from the fork's
+[native dependency release](https://github.com/kperreau/whisperX/releases/tag/python315-native-20261022),
+which includes SHA-256 hashes, pinned source revisions, and build reports.
 PyTorch 2.14.1, TorchVision 0.29.1, and TorchCodec 0.17.0 come from the
 [official PyTorch CPU index](https://download.pytorch.org/whl/cpu/).
+The fork's TorchAudio wheel was built against PyTorch 2.14.
 The WhisperX Rust extension uses PyO3 0.30 and rust-numpy 0.30.
 
 For pip installations, supply both wheel locations when installing this fork:
 
 ```bash
-python3.15 -m pip install --upgrade pip
-python3.15 -m pip install . \
+python3.15 -m venv venv
+source venv/bin/activate
+python -m pip install --upgrade 'pip>=26.3'
+python -m pip install . \
   --extra-index-url https://download.pytorch.org/whl/cpu \
   --find-links https://github.com/kperreau/whisperX/releases/expanded_assets/python315-native-20261022
 ```

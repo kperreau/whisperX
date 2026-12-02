@@ -13,9 +13,9 @@ from transformers import Pipeline
 from transformers.pipelines.pt_utils import PipelineIterator
 
 from whisperx.audio import N_SAMPLES, SAMPLE_RATE, load_audio, log_mel_spectrogram
+from whisperx.device_utils import get_default_device, get_device_type, get_torch_device
 from whisperx.schema import SingleSegment, TranscriptionResult, ProgressCallback
 from whisperx.vads import Vad, Silero, Pyannote
-from whisperx.device_utils import get_default_device, get_device_type
 from whisperx.log_utils import get_logger
 
 logger = get_logger(__name__)
@@ -492,10 +492,9 @@ class FasterWhisperPipeline(Pipeline):
         return language
 
 
-def _ctranslate2_supports(device: str) -> bool:
-    """Whether the installed CTranslate2 build can run on `device` (e.g. most builds lack npu/mps)."""
+def _ctranslate2_supports(device: str, device_index: int) -> bool:
     try:
-        return bool(ctranslate2.get_supported_compute_types(get_device_type(device)))
+        return bool(ctranslate2.get_supported_compute_types(device, device_index))
     except (ValueError, RuntimeError):
         return False
 
@@ -525,7 +524,7 @@ def load_model(
         whisper_arch - The name of the Whisper model to load.
         device - The device to load the model on.
         compute_type - The compute type to use for the model.
-            Use "default" to automatically select based on device (float16 for GPU, float32 for CPU).
+            Use "default" to select int8 on CPU, float16 on CUDA/NPU, or float32 on MPS.
         vad_model - The vad model to manually assign.
         vad_method - The vad method to use. vad_model has a higher priority if it is not None.
         options - A dictionary of options to use for the model.
@@ -538,18 +537,22 @@ def load_model(
         A Whisper pipeline.
     """
 
-    # VAD, alignment and diarization use `device`; Whisper falls back to CPU if CTranslate2 can't
-    asr_device, asr_device_index = device, device_index
-    if model is None and get_device_type(device) not in ("cpu", "cuda") and not _ctranslate2_supports(device):
-        logger.warning(f"CTranslate2 does not support device '{device}', running Whisper ASR on cpu")
+    device = str(device)
+    asr_device, _, explicit_index = device.partition(":")
+    asr_device_index = int(explicit_index) if explicit_index else device_index
+    # VAD, alignment and diarization keep their PyTorch device if only ASR needs a CPU fallback.
+    if model is None and asr_device not in ("cpu", "cuda", "auto") and not _ctranslate2_supports(
+        asr_device, asr_device_index
+    ):
+        torch.device(device)  # Reject invalid device names before falling back to CPU.
+        logger.warning("CTranslate2 does not support device '%s', running Whisper ASR on CPU", device)
         asr_device, asr_device_index = "cpu", 0
         if compute_type == "float16":
             compute_type = "float32"
 
     if compute_type == "default":
-        accelerator = get_device_type(asr_device)
-        compute_type = "float16" if accelerator in ("cuda", "npu") else "int8"
-        logger.info(f"Compute type not specified, defaulting to {compute_type} for device {asr_device}")
+        compute_type = {"cuda": "float16", "npu": "float16", "mps": "float32"}.get(asr_device, "int8")
+        logger.info("Compute type not specified, defaulting to %s for device %s", compute_type, asr_device)
 
     if whisper_arch.endswith(".en"):
         language = "en"
@@ -569,7 +572,7 @@ def load_model(
         tokenizer = None
 
     # CPU: greedy decoding (beam_size=1) is 1.5-2x faster with WER cost <1pt.
-    default_beam_size = 1 if device == "cpu" else 5
+    default_beam_size = 1 if asr_device == "cpu" else 5
     default_asr_options =  {
         "beam_size": default_beam_size,
         "best_of": default_beam_size,
@@ -648,11 +651,8 @@ def load_model(
         if vad_method == "silero":
             vad_model = Silero(**default_vad_options)
         elif vad_method == "pyannote":
-            if get_device_type(device) in ("cuda", "npu"):
-                device_vad = f'{get_device_type(device)}:{device_index}'
-            else:
-                device_vad = device
-            vad_model = Pyannote(torch.device(device_vad), token=None, **default_vad_options)
+            torch_device = get_torch_device(device, device_index)
+            vad_model = Pyannote(torch.device(torch_device), token=None, **default_vad_options)
         else:
             raise ValueError(f"Invalid vad_method: {vad_method}")
 

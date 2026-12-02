@@ -3,6 +3,7 @@
 from types import SimpleNamespace, MethodType
 from copy import deepcopy
 from dataclasses import replace
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -20,6 +21,33 @@ class FakeVad(Vad):
 
     def __call__(self, audio):
         return [Segment(0, 1), Segment(2, 3), Segment(4, 5)]
+
+
+@pytest.mark.parametrize("device, device_index, compute_type, mps_supported, expected_asr, expected_vad", [
+    ("cpu", 0, "default", False, ("cpu", 0, "int8"), "cpu"),
+    ("cuda", 3, "default", False, ("cuda", 3, "float16"), "cuda:3"),
+    ("cuda", [1, 2], "default", False, ("cuda", [1, 2], "float16"), "cuda:1"),
+    ("cuda:2", 0, "default", False, ("cuda", 2, "float16"), "cuda:2"),
+    ("mps", 0, "default", True, ("mps", 0, "float32"), "mps"),
+    ("mps", 0, "default", False, ("cpu", 0, "int8"), "mps"),
+    ("mps", 0, "float16", False, ("cpu", 0, "float32"), "mps"),
+])
+def test_load_model_routes_asr_and_vad_devices(
+    monkeypatch, device, device_index, compute_type, mps_supported, expected_asr, expected_vad
+):
+    whisper_model = Mock(return_value=SimpleNamespace(model=SimpleNamespace(is_multilingual=True)))
+    pyannote = Mock()
+    monkeypatch.setattr(asr, "WhisperModel", whisper_model)
+    monkeypatch.setattr(asr, "Pyannote", pyannote)
+    compute_types = Mock(return_value={"float32"}) if mps_supported else Mock(side_effect=ValueError)
+    monkeypatch.setattr(asr.ctranslate2, "get_supported_compute_types", compute_types)
+
+    pipeline = asr.load_model("tiny", device, device_index=device_index, compute_type=compute_type)
+
+    asr_kwargs = whisper_model.call_args.kwargs
+    assert (asr_kwargs["device"], asr_kwargs["device_index"], asr_kwargs["compute_type"]) == expected_asr
+    assert str(pyannote.call_args.args[0]) == expected_vad
+    assert pipeline.options.beam_size == (1 if expected_asr[0] == "cpu" else 5)
 
 
 @pytest.fixture

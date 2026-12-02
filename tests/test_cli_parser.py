@@ -1,10 +1,13 @@
 """Smoke tests for CLI parsing, including Python 3.14 help validation."""
 
 import sys
+from types import SimpleNamespace
 
 import pytest
+import torch
 
 from whisperx.__main__ import cli
+from whisperx.device_utils import get_default_device
 
 
 @pytest.mark.parametrize("flag, expected", [
@@ -18,6 +21,13 @@ def test_cli_information_flags(flag, expected, monkeypatch, capsys):
         cli()
     assert error.value.code == 0
     assert expected in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("cuda, npu, expected", [(True, True, "cuda"), (False, True, "npu"), (False, None, "cpu")])
+def test_default_device(cuda, npu, expected, monkeypatch):
+    monkeypatch.setattr(torch.cuda, 'is_available', lambda: cuda)
+    monkeypatch.setattr(torch, 'npu', SimpleNamespace(is_available=lambda: npu) if npu else None, raising=False)
+    assert get_default_device() == expected
 
 
 @pytest.mark.parametrize("engine", ["onnx", "native-int8", "native-fp32"])

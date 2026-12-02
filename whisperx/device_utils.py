@@ -2,16 +2,11 @@ import torch
 
 
 def get_default_device() -> str:
-    """Return the name of the default accelerator available to PyTorch.
-
-    The preference order is: cuda > npu > cpu.  This allows WhisperX to
-    automatically use non-CUDA accelerators such as Ascend NPU without falling
-    back to CPU.  mps is not auto-selected because CTranslate2 has no Apple GPU
-    backend; pass --device mps explicitly to use it for the PyTorch models.
-    """
+    """Prefer CUDA, then Ascend NPU, then CPU. MPS requires explicit selection."""
     if torch.cuda.is_available():
         return "cuda"
-    if hasattr(torch, "npu") and torch.npu.is_available():
+    npu = getattr(torch, "npu", None)
+    if npu is not None and npu.is_available():
         return "npu"
     return "cpu"
 
@@ -32,3 +27,11 @@ def get_device_type(device):
     if isinstance(device, str):
         return device.split(":")[0]
     return str(device)
+
+
+def get_torch_device(device: str, device_index: int | list[int]) -> str:
+    # CTranslate2 can use multiple devices. The PyTorch models use the first one.
+    if device in ("cuda", "npu"):
+        index = device_index[0] if isinstance(device_index, (list, tuple)) else device_index
+        return f"{device}:{index}"
+    return device

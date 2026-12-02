@@ -2,8 +2,6 @@ import argparse
 import importlib.metadata
 import platform
 
-import torch
-
 from whisperx.device_utils import get_default_device
 from whisperx.utils import (LANGUAGES, TO_LANGUAGE_CODE, optional_float,
                             optional_int, str2bool)
@@ -17,10 +15,10 @@ def cli():
     parser.add_argument("--model", default="small", help="name of the Whisper model to use")
     parser.add_argument("--model_cache_only", type=str2bool, default=False, help="If True, will not attempt to download models, instead using cached models from --model_dir")
     parser.add_argument("--model_dir", type=str, default=None, help="the path to save model files; uses ~/.cache/whisper by default")
-    parser.add_argument("--device", default=get_default_device(), help="device type to use for PyTorch inference (e.g. cpu, cuda, npu)")
-    parser.add_argument("--device_index", default=0, type=int, help="device index to use for FasterWhisper inference")
+    parser.add_argument("--device", default=get_default_device(), help="device to use for inference (e.g. cpu, cuda, cuda:1, npu, mps)")
+    parser.add_argument("--device_index", default=0, type=int, help="device index for an unindexed CUDA or NPU device")
     parser.add_argument("--batch_size", default=8, type=int, help="the preferred batch size for inference")
-    parser.add_argument("--compute_type", default="default", type=str, choices=["default", "float16", "float32", "int8"], help="compute type for computation; 'default' uses float16 on GPU, int8 on CPU (2-3x faster than float32, ~0.5pt WER cost)")
+    parser.add_argument("--compute_type", default="default", type=str, choices=["default", "float16", "float32", "int8"], help="compute type for ASR; 'default' uses int8 on CPU, float16 on CUDA/NPU, or float32 on MPS")
 
     parser.add_argument("--output_dir", "-o", type=str, default=".", help="directory to save the outputs")
     parser.add_argument("--output_format", "-f", type=str, default="all", choices=["all", "srt", "vtt", "txt", "tsv", "json", "aud"], help="format of the output file; if not specified, all available formats will be produced")

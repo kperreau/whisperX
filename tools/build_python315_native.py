@@ -69,7 +69,7 @@ def main():
             raise RuntimeError(f"Expected one wheel in {directory}: {wheels}")
         return wheels[0]
 
-    run([sys.executable, "-m", "pip", "install", "--upgrade", "pip>=26.2.2",
+    run([sys.executable, "-m", "pip", "install", "--upgrade", "pip>=26.3",
          "certifi>=2026.10.19", "setuptools==84.2.1", "wheel", "cmake>=3.30,<4",
          "ninja", "numpy==2.5.4", "pybind11==3.1.0", "packaging", "pyyaml",
          "delocate" if mac else "auditwheel"])

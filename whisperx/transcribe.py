@@ -10,6 +10,7 @@ import torch
 from whisperx.alignment import align, load_align_model
 from whisperx.asr import load_model
 from whisperx.audio import SAMPLE_RATE, load_audio
+from whisperx.device_utils import get_torch_device
 from whisperx.diarize import DiarizationPipeline, assign_word_speakers
 from whisperx.schema import AlignedTranscriptionResult, TranscriptionResult
 from whisperx.utils import LANGUAGES, TO_LANGUAGE_CODE, get_writer
@@ -33,8 +34,8 @@ def transcribe_task(args: dict, parser: argparse.ArgumentParser):
     model_cache_only: bool = args.pop("model_cache_only")
     output_dir: str = args.pop("output_dir")
     output_format: str = args.pop("output_format")
-    device: str = args.pop("device")
     device_index: int = args.pop("device_index")
+    device = get_torch_device(args.pop("device"), device_index)
     compute_type: str = args.pop("compute_type")
     verbose: bool = args.pop("verbose")
 
@@ -156,12 +157,7 @@ def transcribe_task(args: dict, parser: argparse.ArgumentParser):
         merged_hotwords = explicit_hotwords
 
     beam_size = args.pop("beam_size")
-    if beam_size is None:
-        beam_size = 1 if device == "cpu" else 5
-        logger.info(f"beam_size not specified, defaulting to {beam_size} for device {device}")
-
     asr_options = {
-        "beam_size": beam_size,
         "patience": args.pop("patience"),
         "length_penalty": args.pop("length_penalty"),
         "temperatures": temperature,
@@ -175,6 +171,8 @@ def transcribe_task(args: dict, parser: argparse.ArgumentParser):
         "suppress_tokens": [int(x) for x in args.pop("suppress_tokens").split(",")],
         "suppress_numerals": args.pop("suppress_numerals"),
     }
+    if beam_size is not None:
+        asr_options["beam_size"] = beam_size
 
     writer = get_writer(output_format, output_dir)
     word_options = ["highlight_words", "max_line_count", "max_line_width"]

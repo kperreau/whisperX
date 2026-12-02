@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an isolated Python 3.15.1 CPU environment on Apple silicon.
+"""Build an isolated Python 3.15 CPU environment on Apple silicon.
 
 The regular project environment is untouched. Missing native wheels are built
 from pinned upstream releases. For distribution wheels, use build_python315_native.py.
@@ -16,7 +16,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON_VERSION = "3.15.1"
+PYTHON_VERSION = "3.15.2"
 SOURCES = {
     "ctranslate2": ("OpenNMT/CTranslate2", "v4.8.3", "8d91aa08225004755360daa43deb62b35b1ed65d"),
     "onnxruntime": ("microsoft/onnxruntime", "v1.31.0", "402979ac1bef89dcd55add41eaa7277c407599eb"),
@@ -91,7 +91,7 @@ def main():
               "pybind11==3.1.0", "setuptools==84.2.1", "wheel", "build", "ninja",
               "numpy==2.5.4", "pyyaml", "maturin>=1.15,<2", "pytest>=9.1.1,<10",
               "delocate", "flatbuffers", "packaging", "protobuf>=4.25.8", "psutil", "jinja2",
-              "pip>=26.2.2", "certifi>=2026.10.19"], "build-environment")
+              "pip>=26.3", "certifi>=2026.10.19"], "build-environment")
 
     ct2 = work / "ctranslate2-src"
     run(["git", "submodule", "update", "--init", "--recursive", "--depth", "1",
