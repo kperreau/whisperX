@@ -119,13 +119,15 @@ uv run --locked --extra dev pytest tests/ -q
 optional: install them with `uv sync --locked --extra dev --extra profile`.
 On Apple Silicon, `make run` uses four CPU threads by default. Set `THREADS`
 when invoking `make run` to choose another count.
-The lockfile records the tested dependencies, including CTranslate2 4.9.1,
-Transformers 5.25.0, Hugging Face Hub 2.5.0, and Pyannote Audio 4.1.1.
+The lockfile records the tested dependencies, including Transformers 5.25.0,
+Hugging Face Hub 2.5.0, and Pyannote Audio 4.1.1. It selects CTranslate2 4.9.1
+on macOS and keeps 4.8.3 on Linux for CPU transcription fidelity.
 
 #### Python 3.15 CPU installation
 
-`uv sync --locked` installs the Python 3.15 CTranslate2 wheel from PyPI.
-ONNX Runtime and TorchAudio come from the fork's
+On macOS, `uv sync --locked` installs the Python 3.15 CTranslate2 wheel from
+PyPI. On Linux, CTranslate2 comes from the fork's native dependency release.
+ONNX Runtime and TorchAudio also come from the fork's
 [native dependency release](https://github.com/kperreau/whisperX/releases/tag/python315-native-20261022),
 which includes SHA-256 hashes, pinned source revisions, and build reports.
 PyTorch 2.14.1, TorchVision 0.29.1, and TorchCodec 0.17.0 come from the
