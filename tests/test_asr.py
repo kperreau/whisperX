@@ -11,6 +11,7 @@ import torch
 
 from whisperx import asr
 from whisperx.diarize import Segment
+from whisperx.vads.silero import Silero
 from whisperx.vads.vad import Vad
 
 
@@ -21,6 +22,23 @@ class FakeVad(Vad):
 
     def __call__(self, audio):
         return [Segment(0, 1), Segment(2, 3), Segment(4, 5)]
+
+
+def test_silero_loads_cached_model_without_github_request(monkeypatch, tmp_path):
+    cached_repo = tmp_path / "snakers4_silero-vad_master"
+    cached_repo.mkdir()
+    (cached_repo / "hubconf.py").write_text(
+        "def silero_vad(onnx=False):\n"
+        "    return 'cached model', (None, None, None, None, None)\n"
+    )
+    monkeypatch.setattr(torch.hub, "get_dir", lambda: str(tmp_path))
+
+    def reject_request(*args, **kwargs):
+        pytest.fail("Torch Hub made a network request despite an existing Silero cache")
+
+    monkeypatch.setattr(torch.hub, "urlopen", reject_request)
+    vad = Silero(vad_onset=0.5, chunk_size=30)
+    assert vad.vad_pipeline == "cached model"
 
 
 @pytest.mark.parametrize("device, device_index, compute_type, mps_supported, expected_asr, expected_vad", [

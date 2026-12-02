@@ -32,7 +32,8 @@ class Silero(Vad):
             use_onnx = False
             logger.info("onnxruntime not installed, falling back to JIT torch Silero VAD")
 
-        self.vad_pipeline, vad_utils = torch.hub.load(repo_or_dir='snakers4/silero-vad',
+        # An explicit ref lets Torch Hub reuse the cached model without probing GitHub.
+        self.vad_pipeline, vad_utils = torch.hub.load(repo_or_dir='snakers4/silero-vad:master',
                                                       model='silero_vad',
                                                       force_reload=False,
                                                       onnx=use_onnx,
